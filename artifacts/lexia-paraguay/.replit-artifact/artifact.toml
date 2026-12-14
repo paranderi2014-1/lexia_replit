@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "LexIA Paraguay"
+description = "Plataforma legaltech paraguaya mobile-first para organizar consultas, fuentes oficiales, expedientes y trabajo de despacho. El prototipo usa datos locales de demostración claramente identificados y no afirma tener integraciones jurídicas en vivo."
+version = "1.0.0"
+id = "artifacts/lexia-paraguay"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19968
+
+[services.development]
+run = "pnpm --filter @workspace/lexia-paraguay run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/lexia-paraguay", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/lexia-paraguay/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19968"
+BASE_PATH = "/"

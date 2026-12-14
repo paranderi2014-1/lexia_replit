@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: legal
+    description: Public official legal-source retrieval
 paths:
   /healthz:
     get:
@@ -24,6 +26,43 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /legal/research:
+    post:
+      operationId: researchLegal
+      tags: [legal]
+      summary: Search official Paraguay legal sources
+      description: Searches public legal-source portals and reports the real access status of every configured official portal. It does not generate legal advice.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LegalResearchInput"
+      responses:
+        "200":
+          description: Official source results and per-source retrieval status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegalResearchResponse"
+        "400":
+          description: Invalid search query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /legal/source-status:
+    get:
+      operationId: getLegalSourceStatus
+      tags: [legal]
+      summary: Check official legal portal availability
+      responses:
+        "200":
+          description: Availability and access status for configured official portals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegalSourceStatusResponse"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +72,103 @@ components:
           type: string
       required:
         - status
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    LegalResearchInput:
+      type: object
+      properties:
+        query:
+          type: string
+          minLength: 2
+          maxLength: 240
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 8
+      required:
+        - query
+    LegalSourceStatus:
+      type: object
+      properties:
+        sourceId:
+          type: string
+          enum: [bacn, pj, gestion, portal, ingresos, jurisprudencia, legislacion]
+        institution:
+          type: string
+        url:
+          type: string
+          format: uri
+        status:
+          type: string
+          enum: [content_consulted, reachable_not_searchable, requires_access, search_failed, unavailable]
+        detail:
+          type: string
+        checkedAt:
+          type: string
+          format: date-time
+      required: [sourceId, institution, url, status, detail, checkedAt]
+    LegalSearchHit:
+      type: object
+      properties:
+        sourceId:
+          type: string
+          enum: [bacn, jurisprudencia]
+        institution:
+          type: string
+        title:
+          type: string
+        identifier:
+          type: string
+        url:
+          type: string
+          format: uri
+        excerpt:
+          type: string
+        documentDate:
+          type: ["string", "null"]
+        retrievedAt:
+          type: string
+          format: date-time
+      required: [sourceId, institution, title, identifier, url, excerpt, retrievedAt]
+    LegalResearchResponse:
+      type: object
+      properties:
+        query:
+          type: string
+        summary:
+          type: string
+        mode:
+          type: string
+          enum: [extractive_no_llm]
+        status:
+          type: string
+          enum: [results_found, partial_results, no_results]
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/LegalSearchHit"
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/LegalSourceStatus"
+        retrievedAt:
+          type: string
+          format: date-time
+      required: [query, summary, mode, status, results, sources, retrievedAt]
+    LegalSourceStatusResponse:
+      type: object
+      properties:
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/LegalSourceStatus"
+        checkedAt:
+          type: string
+          format: date-time
+      required: [sources, checkedAt]
 
